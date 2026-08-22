@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 -renamesourcefileattribute null
+
+# gomobile/libmitm Go binding runtime: instantiated and called from native code (JNI)
+-keep class go.** { *; }
+-keep class libmitm.** { *; }
