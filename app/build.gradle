@@ -57,6 +57,7 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.5.1'
     implementation 'com.google.android.material:material:1.3.0'
 
-    // libmitm (Go core) is vendored locally: jniLibs/*/libgojni.so + java/{go,libmitm} sources
-    // (original maven dependency dev.sora.networking:libmitm:1.1.2 is no longer published)
+    // libmitm (Go core) is self-built from TheMeow233/LibMITM source via gomobile:
+    // jniLibs/*/libgojni.so + gobind-generated Java bindings (libs/libmitm-bindings.jar)
+    implementation files('libs/libmitm-bindings.jar')
 }
