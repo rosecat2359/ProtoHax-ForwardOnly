@@ -3,6 +3,17 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// Personal release signing (keystore.properties is gitignored).
+// Build fails loudly if it is missing, so a release APK can never be
+// silently signed with the upstream's public signing.jks.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def releaseSigning = null
+if (keystorePropsFile.exists()) {
+    def props = new Properties()
+    keystorePropsFile.withInputStream { props.load(it) }
+    releaseSigning = props
+}
+
 android {
     signingConfigs {
         debug {
@@ -10,6 +21,19 @@ android {
             keyAlias 'sora'
             keyPassword '1145141919'
             storePassword '1145141919'
+        }
+        release {
+            if (releaseSigning == null) {
+                throw new GradleException(
+                    'keystore.properties not found. Create it from the README instructions ' +
+                    'to sign with your own key; refusing to sign with the public upstream key.')
+            }
+            storeFile rootProject.file(releaseSigning['storeFile'])
+            storePassword releaseSigning['storePassword']
+            keyAlias releaseSigning['keyAlias']
+            keyPassword releaseSigning['keyPassword']
+            enableV1Signing true
+            enableV2Signing true
         }
     }
     namespace 'dev.sora.protohax.forwarder'
@@ -32,7 +56,7 @@ android {
             shrinkResources false
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.getByName('debug')
+            signingConfig signingConfigs.getByName('release')
         }
     }
     compileOptions {

@@ -57,5 +57,16 @@ The upstream code lacks three pieces the original binding needs; see `main.go` i
 
 ## Security note
 
-`signing.jks` is committed with its password (`1145141919`), so anyone can reproduce this signature.
-Never trust APKs with this signature from unknown sources — build from this repo instead.
+This fork signs releases with a **personal keystore**, not the upstream's public `signing.jks`:
+
+- Create `keystore.properties` (gitignored) in the repo root:
+  ```
+  storeFile=<path to your .jks>
+  storePassword=<password>
+  keyAlias=<alias>
+  keyPassword=<password>
+  ```
+- The build **refuses to run** without it (never silently signs with the public upstream key).
+- Back up your keystore and passwords — losing them means you can never update an installed app.
+- The upstream's `signing.jks` (password `1145141919` committed publicly) signs APKs found online;
+  anyone can reproduce that signature, so never trust such APKs from unknown sources.
