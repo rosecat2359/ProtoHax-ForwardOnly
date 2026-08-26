@@ -1,10 +1,11 @@
 <resources>
     <string name="app_name" translatable="false">HolynSMP</string>
+    <string name="smp_desc">HolynSMP 生存多人服务器（Survival Multiplayer）\n点按圆球即可加入，游戏流量自动转发</string>
     <string name="tap_to_connect">点按连接</string>
     <string name="connecting">连接中…</string>
     <string name="connected">已连接</string>
     <string name="not_connected">未连接</string>
     <string name="target_missing">未找到游戏：%s</string>
-    <string name="forwarding_to" translatable="false">com.netease.x19 → mc.holyn.top:19132</string>
+    <string name="target_hint" translatable="false">com.netease.x19</string>
     <string name="proxy_notification">%1$s 正在为 %2$s 转发流量</string>
 </resources>

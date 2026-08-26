@@ -6,8 +6,8 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
-import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -17,10 +17,12 @@ import android.view.animation.OvershootInterpolator
 import kotlin.math.min
 
 /**
- * Liquid-glass ball: translucent material with a top specular highlight,
- * bottom reflection, thin bright rim, state-colored breathing glow, and
- * spring-like press/rel ease motion (Apple-style fluid interaction:
- * instant feedback on touch-down, interruptible animations).
+ * A calm, Apple-style status orb. Not glass — a solid translucent ball with
+ * a soft circular glow and restrained motion:
+ *  - instant press feedback (scale down on touch-down),
+ *  - spring-like release (critically damped with a touch of overshoot),
+ *  - state color cross-fade (grey -> blue -> green),
+ *  - gentle circular breathing while connecting/connected.
  */
 class GlassBallView @JvmOverloads constructor(
     context: Context,
@@ -37,137 +39,113 @@ class GlassBallView @JvmOverloads constructor(
         }
 
     private var scale = 1f
-    private var breath = 0.25f
-    private var currentGlowColor = Color.TRANSPARENT
+    private var breath = 1f
+    private var currentColor = COLOR_IDLE
 
     private var pressAnimator: ValueAnimator? = null
     private var colorAnimator: ValueAnimator? = null
     private var breathAnimator: ValueAnimator? = null
 
-    private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val reflectionPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val ballPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val iconPath = Path()
 
     init {
-        // Touch feedback must start on press, instantly.
+        ballPaint.color = COLOR_IDLE
+        iconPaint.style = Paint.Style.STROKE
+        iconPaint.strokeCap = Paint.Cap.ROUND
+        iconPaint.color = 0xE6FFFFFF.toInt()
+
         setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    animateScaleTo(0.95f, 100L, DecelerateInterpolator(1.2f))
+                    animateScaleTo(0.95f, 100L, DecelerateInterpolator(1.4f))
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    animateScaleTo(1f, 420L, OvershootInterpolator(0.8f))
+                    animateScaleTo(1f, 380L, OvershootInterpolator(0.7f))
                     performClick()
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    animateScaleTo(1f, 220L, DecelerateInterpolator(1.2f))
+                    animateScaleTo(1f, 200L, DecelerateInterpolator(1.4f))
                     true
                 }
                 else -> true
             }
         }
-        // The interaction that preceded the release was a tap: critical damp,
-        // but a touch of bounce (overshoot 0.8) makes the ball feel alive.
-        rimPaint.style = Paint.Style.STROKE
-        rimPaint.strokeWidth = dp(2f)
-        rimPaint.color = 0x4DFFFFFF
-        iconPaint.style = Paint.Style.STROKE
-        iconPaint.strokeCap = Paint.Cap.ROUND
-        iconPaint.color = 0xCCFFFFFF.toInt()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val cx = width / 2f
         val cy = height / 2f
-        val r = min(width, height) / 2f - dp(2f)
+        val r = min(width, height) / 2f * 0.88f
 
         canvas.save()
         canvas.scale(scale, scale, cx, cy)
 
-        // 1. State glow (breathing), drawn behind the ball.
-        if (currentGlowColor != Color.TRANSPARENT) {
-            glowPaint.shader = RadialGradient(
-                cx, cy, r * 1.55f,
-                intArrayOf(withAlpha(currentGlowColor, (breath * 190).toInt()), Color.TRANSPARENT),
-                floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
-            )
-            canvas.drawCircle(cx, cy, r * 1.55f, glowPaint)
-        }
-
-        // 2. Ball body: translucent blue-grey glass.
-        bodyPaint.shader = RadialGradient(
-            cx, cy * 0.85f, r,
-            intArrayOf(0x66FFFFFF, 0x338F9BC6, 0x146B76A3),
-            floatArrayOf(0f, 0.72f, 1f), Shader.TileMode.CLAMP
-        )
-        canvas.drawCircle(cx, cy, r, bodyPaint)
-
-        // 3. Top specular highlight — light catching the material.
-        highlightPaint.shader = RadialGradient(
-            cx, cy - r * 0.48f, r * 0.78f,
-            intArrayOf(0xB3FFFFFF.toInt(), 0x00FFFFFF),
+        // Soft circular glow (always a circle — plain geometry, no surprises).
+        val glowRadius = r * (1.15f + 0.12f * breath)
+        glowPaint.shader = RadialGradient(
+            cx, cy, glowRadius,
+            intArrayOf(withAlpha(currentColor, (36 + 30 * breath).toInt()), Color.TRANSPARENT),
             floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
         )
-        canvas.drawOval(
-            cx - r * 0.74f, cy - r * 0.98f,
-            cx + r * 0.74f, cy - r * 0.08f, highlightPaint
-        )
+        canvas.drawCircle(cx, cy, glowRadius, glowPaint)
 
-        // 4. Bottom inner reflection — thickness reads as glass.
-        reflectionPaint.shader = RadialGradient(
-            cx, cy + r * 0.72f, r * 0.9f,
-            intArrayOf(0x30FFFFFF, 0x00FFFFFF),
-            floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
-        )
-        canvas.drawOval(
-            cx - r * 0.82f, cy + r * 0.3f,
-            cx + r * 0.82f, cy + r * 1.12f, reflectionPaint
-        )
+        // Ball body.
+        ballPaint.color = currentColor
+        canvas.drawCircle(cx, cy, r, ballPaint)
 
-        // 5. Bright rim — the edge where light refracts.
-        canvas.drawCircle(cx, cy, r, rimPaint)
-
-        // 6. Power glyph hint (tap to connect).
-        drawPowerGlyph(canvas, cx, cy, r * 0.34f)
+        // State glyph: power while idle/connecting, checkmark when connected.
+        iconPaint.strokeWidth = r * 0.14f
+        iconPaint.color = if (state == State.CONNECTED) 0xF2FFFFFF.toInt() else 0xE6FFFFFF.toInt()
+        drawGlyph(canvas, cx, cy, r * 0.62f)
 
         canvas.restore()
     }
 
-    private fun drawPowerGlyph(canvas: Canvas, cx: Float, cy: Float, ir: Float) {
-        iconPaint.strokeWidth = ir * 0.16f
-        val rect = RectF(cx - ir, cy - ir * 0.62f, cx + ir, cy + ir * 1.38f)
-        canvas.drawArc(rect, -52f, 284f, false, iconPaint)
-        canvas.drawLine(cx, cy - ir * 0.55f, cx, cy + ir * 0.18f, iconPaint)
+    private fun drawGlyph(canvas: Canvas, cx: Float, cy: Float, s: Float) {
+        if (state == State.CONNECTED) {
+            // Checkmark.
+            iconPath.reset()
+            iconPath.moveTo(cx - s * 0.7f, cy)
+            iconPath.lineTo(cx - s * 0.15f, cy + s * 0.55f)
+            iconPath.lineTo(cx + s * 0.8f, cy - s * 0.6f)
+            canvas.drawPath(iconPath, iconPaint)
+        } else {
+            // Power glyph.
+            canvas.drawArc(
+                cx - s, cy - s * 0.72f, cx + s, cy + s * 1.28f,
+                -52f, 284f, false, iconPaint
+            )
+            canvas.drawLine(cx, cy - s * 0.62f, cx, cy + s * 0.12f, iconPaint)
+        }
     }
 
     private fun updateState() {
         val targetColor = when (state) {
-            State.IDLE -> Color.TRANSPARENT
-            State.CONNECTING -> Color.rgb(84, 156, 255)  // calm blue
-            State.CONNECTED -> Color.rgb(64, 224, 150)   // living green
+            State.IDLE -> COLOR_IDLE
+            State.CONNECTING -> COLOR_CONNECTING
+            State.CONNECTED -> COLOR_CONNECTED
         }
-        // Interruptible: any in-flight color/breath animation is replaced
-        // from its current value, never restarted from the target.
+        // Interruptible color cross-fade from the live value.
         colorAnimator?.cancel()
-        colorAnimator = ValueAnimator.ofObject(ArgbEvaluator(), currentGlowColor, targetColor).apply {
-            duration = 380L
+        colorAnimator = ValueAnimator.ofObject(ArgbEvaluator(), currentColor, targetColor).apply {
+            duration = 320L
             addUpdateListener {
-                currentGlowColor = it.animatedValue as Int
+                currentColor = it.animatedValue as Int
                 invalidate()
             }
             start()
         }
         breathAnimator?.cancel()
         if (state == State.CONNECTING || state == State.CONNECTED) {
-            breath = 0.25f
-            breathAnimator = ValueAnimator.ofFloat(0.12f, 0.55f).apply {
-                duration = 1300L
+            breath = 0f
+            breathAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 1100L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
                 addUpdateListener {
@@ -177,13 +155,13 @@ class GlassBallView @JvmOverloads constructor(
                 start()
             }
         } else {
-            breath = 0.25f
+            breath = 0f
             invalidate()
         }
     }
 
     private fun animateScaleTo(target: Float, duration: Long, interpolator: android.view.animation.Interpolator) {
-        pressAnimator?.cancel()  // start from the presentation (current) value
+        pressAnimator?.cancel()  // always start from the presentation value
         pressAnimator = ValueAnimator.ofFloat(scale, target).apply {
             this.duration = duration
             this.interpolator = interpolator
@@ -198,5 +176,9 @@ class GlassBallView @JvmOverloads constructor(
     private fun withAlpha(color: Int, alpha: Int): Int =
         Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
 
-    private fun dp(v: Float): Float = v * resources.displayMetrics.density
+    companion object {
+        val COLOR_IDLE = Color.rgb(44, 44, 46)          // systemGray6
+        val COLOR_CONNECTING = Color.rgb(10, 132, 255)  // systemBlue
+        val COLOR_CONNECTED = Color.rgb(48, 209, 88)    // systemGreen
+    }
 }

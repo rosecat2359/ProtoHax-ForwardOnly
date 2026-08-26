@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_dark">#10142A</color>
-    <color name="accent_blue">#549CFF</color>
-    <color name="accent_green">#40E096</color>
-    <color name="text_primary">#F2F5FF</color>
-    <color name="text_secondary">#B8C2E6</color>
-    <color name="text_quiet">#5A6488</color>
+    <color name="bg">#1C1C1E</color>
+    <color name="text_primary">#F2F2F7</color>
+    <color name="text_secondary">#98989F</color>
+    <color name="text_quiet">#48484A</color>
+    <color name="accent_blue">#0A84FF</color>
+    <color name="accent_green">#30D158</color>
 </resources>

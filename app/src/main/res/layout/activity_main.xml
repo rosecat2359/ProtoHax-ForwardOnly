@@ -3,55 +3,70 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_gradient"
+    android:background="@color/bg"
     tools:context="com.holynsmp.app.MainActivity">
 
-    <!-- Title: display type, tight leading, slightly negative tracking -->
-    <TextView
-        android:id="@+id/title_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|center_horizontal"
-        android:layout_marginTop="72dp"
-        android:letterSpacing="0.02"
-        android:text="@string/app_name"
-        android:textColor="#F2F5FF"
-        android:textSize="34sp"
-        android:textStyle="bold"
-        android:fontFamily="sans-serif-medium" />
-
-    <!-- The liquid-glass ball: tap to connect -->
-    <com.holynsmp.app.GlassBallView
-        android:id="@+id/glass_ball"
-        android:layout_width="236dp"
-        android:layout_height="236dp"
-        android:layout_gravity="center"
-        android:contentDescription="@string/tap_to_connect" />
-
-    <!-- Status line under the ball -->
-    <TextView
-        android:id="@+id/status_text"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginTop="196dp"
-        android:letterSpacing="0.08"
-        android:text="@string/tap_to_connect"
-        android:textColor="#B8C2E6"
-        android:textSize="15sp"
-        android:fontFamily="sans-serif" />
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:paddingHorizontal="32dp">
 
-    <!-- Fixed target shown as quiet context, not an input -->
+        <!-- Title in Minecraft type, leading tight, slightly negative tracking -->
+        <TextView
+            android:id="@+id/title_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/minecraft"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.01"
+            android:text="@string/app_name"
+            android:textColor="@color/text_primary"
+            android:textSize="42sp" />
+
+        <!-- What kind of server this is -->
+        <TextView
+            android:id="@+id/desc_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:text="@string/smp_desc"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <!-- The orb: one tap to connect -->
+        <com.holynsmp.app.GlassBallView
+            android:id="@+id/glass_ball"
+            android:layout_width="208dp"
+            android:layout_height="208dp"
+            android:layout_marginTop="36dp"
+            android:contentDescription="@string/tap_to_connect" />
+
+        <!-- Status line -->
+        <TextView
+            android:id="@+id/status_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:letterSpacing="0.06"
+            android:text="@string/tap_to_connect"
+            android:textColor="@color/text_secondary"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Quiet package hint at the bottom; the server address stays hidden -->
     <TextView
-        android:id="@+id/subtitle_text"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="42dp"
+        android:layout_marginBottom="36dp"
         android:letterSpacing="0.04"
-        android:text="@string/forwarding_to"
-        android:textColor="#5A6488"
-        android:textSize="12sp"
-        android:fontFamily="sans-serif" />
+        android:text="@string/target_hint"
+        android:textColor="@color/text_quiet"
+        android:textSize="11sp" />
 
 </FrameLayout>

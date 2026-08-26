@@ -1,10 +1,11 @@
 <resources>
     <string name="app_name" translatable="false">HolynSMP</string>
+    <string name="smp_desc">HolynSMP is a Survival Multiplayer server.\nTap the orb to join — your game connects automatically.</string>
     <string name="tap_to_connect">Tap to connect</string>
     <string name="connecting">Connecting…</string>
     <string name="connected">Connected</string>
     <string name="not_connected">Not connected</string>
     <string name="target_missing">Game not found: %s</string>
-    <string name="forwarding_to" translatable="false">com.netease.x19 → mc.holyn.top:19132</string>
+    <string name="target_hint" translatable="false">com.netease.x19</string>
     <string name="proxy_notification">%1$s is relaying for %2$s</string>
 </resources>
