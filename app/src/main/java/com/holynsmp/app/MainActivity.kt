@@ -2,6 +2,8 @@ package com.holynsmp.app
 
 import android.app.Activity
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.net.VpnService
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -14,6 +16,10 @@ class MainActivity : Activity(), ServiceListener {
 
     private lateinit var ball: GlassBallView
     private lateinit var statusText: TextView
+
+    private var soundPool: SoundPool? = null
+    private var soundConnectId = 0
+    private var soundDisconnectId = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -33,6 +39,8 @@ class MainActivity : Activity(), ServiceListener {
     override fun onDestroy() {
         super.onDestroy()
         AppService.removeListener(this)
+        soundPool?.release()
+        soundPool = null
     }
 
     private fun toggleConnection() {
@@ -72,6 +80,7 @@ class MainActivity : Activity(), ServiceListener {
             ball.state = State.CONNECTED
             updateStatusText(State.CONNECTED)
             haptic(VibrationEffect.createOneShot(26, 90))
+            playConnectSound()
         }
     }
 
@@ -79,7 +88,32 @@ class MainActivity : Activity(), ServiceListener {
         runOnUiThread {
             ball.state = State.IDLE
             updateStatusText(State.IDLE)
+            playDisconnectSound()
         }
+    }
+
+    private fun initSounds() {
+        if (soundPool != null) return
+        val attrs = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+        soundPool = SoundPool.Builder()
+            .setMaxStreams(2)
+            .setAudioAttributes(attrs)
+            .build()
+        soundConnectId = soundPool!!.load(this, R.raw.sound_connect, 1)
+        soundDisconnectId = soundPool!!.load(this, R.raw.sound_disconnect, 1)
+    }
+
+    private fun playConnectSound() {
+        initSounds()
+        soundPool?.play(soundConnectId, 1f, 1f, 1, 0, 1f)
+    }
+
+    private fun playDisconnectSound() {
+        initSounds()
+        soundPool?.play(soundDisconnectId, 1f, 1f, 1, 0, 1f)
     }
 
     private fun updateStatusText(state: State) {
