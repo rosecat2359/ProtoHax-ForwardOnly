@@ -41,21 +41,27 @@ class GlassBallView @JvmOverloads constructor(
     private var scale = 1f
     private var breath = 1f
     private var currentColor = COLOR_IDLE
+    private var shadowAlpha = 0.28f
+    private var shadowDy = 0.05f
 
     private var pressAnimator: ValueAnimator? = null
     private var colorAnimator: ValueAnimator? = null
     private var breathAnimator: ValueAnimator? = null
 
-    private val ballPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val volumePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val iconPath = Path()
 
     init {
-        ballPaint.color = COLOR_IDLE
         iconPaint.style = Paint.Style.STROKE
         iconPaint.strokeCap = Paint.Cap.ROUND
         iconPaint.color = 0xE6FFFFFF.toInt()
+        edgePaint.style = Paint.Style.STROKE
+        edgePaint.strokeCap = Paint.Cap.ROUND
+        edgePaint.color = 0x24FFFFFF
 
         setOnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -95,13 +101,30 @@ class GlassBallView @JvmOverloads constructor(
         )
         canvas.drawCircle(cx, cy, glowRadius, glowPaint)
 
-        // Ball body.
-        ballPaint.color = currentColor
-        canvas.drawCircle(cx, cy, r, ballPaint)
+        // Soft drop shadow — lifts the orb off the background; deepens on press.
+        val shadowCenterY = cy + shadowDy * r
+        shadowPaint.shader = RadialGradient(
+            cx, shadowCenterY, r * 1.08f,
+            intArrayOf(withAlpha(Color.BLACK, (shadowAlpha * 255).toInt()), Color.TRANSPARENT),
+            floatArrayOf(0f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, shadowCenterY, r * 1.08f, shadowPaint)
+
+        // Ball body: subtle same-hue volume gradient (brighter top, deeper edge).
+        volumePaint.shader = RadialGradient(
+            cx, cy * 0.92f, r,
+            intArrayOf(shade(currentColor, 1.06f), currentColor, shade(currentColor, 0.88f)),
+            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, r, volumePaint)
+
+        // Thin bright rim on the top edge — light catching the material.
+        edgePaint.strokeWidth = r * 0.05f
+        canvas.drawArc(cx - r, cy - r, cx + r, cy + r, -150f, 120f, false, edgePaint)
 
         // State glyph: power while idle/connecting, checkmark when connected.
-        iconPaint.strokeWidth = r * 0.14f
-        iconPaint.color = if (state == State.CONNECTED) 0xF2FFFFFF.toInt() else 0xE6FFFFFF.toInt()
+        iconPaint.strokeWidth = r * 0.13f
+        iconPaint.color = if (state == State.CONNECTED) 0xEBFFFFFF.toInt() else 0xE6FFFFFF.toInt()
         drawGlyph(canvas, cx, cy, r * 0.62f)
 
         canvas.restore()
@@ -109,19 +132,19 @@ class GlassBallView @JvmOverloads constructor(
 
     private fun drawGlyph(canvas: Canvas, cx: Float, cy: Float, s: Float) {
         if (state == State.CONNECTED) {
-            // Checkmark.
+            // Checkmark, bounding box roughly symmetric around (cx, cy).
             iconPath.reset()
-            iconPath.moveTo(cx - s * 0.7f, cy)
-            iconPath.lineTo(cx - s * 0.15f, cy + s * 0.55f)
-            iconPath.lineTo(cx + s * 0.8f, cy - s * 0.6f)
+            iconPath.moveTo(cx - s * 0.7f, cy + 0.15f * s)
+            iconPath.lineTo(cx - 0.1f * s, cy + 0.55f * s)
+            iconPath.lineTo(cx + 0.8f * s, cy - 0.5f * s)
             canvas.drawPath(iconPath, iconPaint)
         } else {
-            // Power glyph.
+            // Power glyph centered on (cx, cy).
             canvas.drawArc(
-                cx - s, cy - s * 0.72f, cx + s, cy + s * 1.28f,
+                cx - s, cy - s, cx + s, cy + s,
                 -52f, 284f, false, iconPaint
             )
-            canvas.drawLine(cx, cy - s * 0.62f, cx, cy + s * 0.12f, iconPaint)
+            canvas.drawLine(cx, cy - 0.9f * s, cx, cy + 0.05f * s, iconPaint)
         }
     }
 
@@ -162,15 +185,30 @@ class GlassBallView @JvmOverloads constructor(
 
     private fun animateScaleTo(target: Float, duration: Long, interpolator: android.view.animation.Interpolator) {
         pressAnimator?.cancel()  // always start from the presentation value
+        val pressed = target < 1f
+        val fromAlpha = shadowAlpha
+        val toAlpha = if (pressed) 0.40f else 0.28f
+        val fromDy = shadowDy
+        val toDy = if (pressed) 0.10f else 0.05f
         pressAnimator = ValueAnimator.ofFloat(scale, target).apply {
             this.duration = duration
             this.interpolator = interpolator
             addUpdateListener {
+                val f = it.animatedFraction
                 scale = it.animatedValue as Float
+                shadowAlpha = fromAlpha + (toAlpha - fromAlpha) * f
+                shadowDy = fromDy + (toDy - fromDy) * f
                 invalidate()
             }
             start()
         }
+    }
+
+    private fun shade(color: Int, factor: Float): Int {
+        val r = (Color.red(color) * factor).toInt().coerceIn(0, 255)
+        val g = (Color.green(color) * factor).toInt().coerceIn(0, 255)
+        val b = (Color.blue(color) * factor).toInt().coerceIn(0, 255)
+        return Color.rgb(r, g, b)
     }
 
     private fun withAlpha(color: Int, alpha: Int): Int =
