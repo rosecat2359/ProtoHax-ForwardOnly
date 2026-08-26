@@ -6,6 +6,7 @@
     <string name="connected">已连接</string>
     <string name="not_connected">未连接</string>
     <string name="target_missing">未找到游戏：%s</string>
+    <string name="integrity_failed">完整性校验失败——应用可能已被篡改</string>
     <string name="target_hint" translatable="false">com.netease.x19</string>
     <string name="proxy_notification">%1$s 正在为 %2$s 转发流量</string>
 </resources>

@@ -6,6 +6,7 @@
     <string name="connected">Connected</string>
     <string name="not_connected">Not connected</string>
     <string name="target_missing">Game not found: %s</string>
+    <string name="integrity_failed">Integrity check failed — this app has been modified.</string>
     <string name="target_hint" translatable="false">com.netease.x19</string>
     <string name="proxy_notification">%1$s is relaying for %2$s</string>
 </resources>

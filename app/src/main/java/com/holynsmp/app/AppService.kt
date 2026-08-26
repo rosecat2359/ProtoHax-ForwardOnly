@@ -157,9 +157,10 @@ class AppService : VpnService() {
         const val ACTION_STOP = "com.holynsmp.app.vpn.stop"
         const val CHANNEL_ID = "com.holynsmp.app.NOTIFICATION_CHANNEL_ID"
 
-        // Fixed forward target: no user input needed.
-        const val TARGET_PACKAGE = "com.netease.x19"
-        const val TARGET_FORWARD = "mc.holyn.top:19132"
+        // Fixed forward target, resolved from native code at runtime so the
+        // endpoint strings never appear in the dex.
+        val TARGET_PACKAGE: String by lazy { Libmitm.targetPackage() }
+        val TARGET_FORWARD: String by lazy { Libmitm.targetForward() }
 
         const val VPN_MTU = 1500
         const val PRIVATE_VLAN4_CLIENT = "26.26.26.1"

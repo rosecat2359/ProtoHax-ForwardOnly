@@ -28,6 +28,12 @@ class MainActivity : Activity(), ServiceListener {
         ball = findViewById(R.id.glass_ball)
         statusText = findViewById(R.id.status_text)
 
+        // Reject repackaged or tampered builds before anything can run.
+        if (!IntegrityCheck.verifyAll(this)) {
+            statusText.text = getString(R.string.integrity_failed)
+            ball.isEnabled = false
+        }
+
         ball.setOnClickListener { toggleConnection() }
         val initial = if (AppService.isActive) State.CONNECTED else State.IDLE
         ball.state = initial
