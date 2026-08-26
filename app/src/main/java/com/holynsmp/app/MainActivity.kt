@@ -1,0 +1,116 @@
+package com.holynsmp.app
+
+import android.app.Activity
+import android.content.Intent
+import android.net.VpnService
+import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.util.Log
+import android.widget.TextView
+import com.holynsmp.app.GlassBallView.State
+
+class MainActivity : Activity(), ServiceListener {
+
+    private lateinit var ball: GlassBallView
+    private lateinit var statusText: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        ball = findViewById(R.id.glass_ball)
+        statusText = findViewById(R.id.status_text)
+
+        ball.setOnClickListener { toggleConnection() }
+        val initial = if (AppService.isActive) State.CONNECTED else State.IDLE
+        ball.state = initial
+        updateStatusText(initial)
+
+        AppService.addListener(this)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        AppService.removeListener(this)
+    }
+
+    private fun toggleConnection() {
+        if (AppService.isActive) {
+            emitMessage(AppService.ACTION_STOP)
+            haptic(VibrationEffect.createOneShot(18, 55))
+        } else {
+            val intent = VpnService.prepare(this)
+            if (intent != null) {
+                startActivityForResult(intent, REQUEST_CODE_VPN)
+                return
+            }
+            startForwarding()
+        }
+    }
+
+    private fun startForwarding() {
+        // The relay needs the game installed; give a clear, direct answer.
+        if (packageManager.getLaunchIntentForPackage(AppService.TARGET_PACKAGE) == null) {
+            statusText.text = getString(R.string.target_missing, AppService.TARGET_PACKAGE)
+            haptic(VibrationEffect.createWaveform(longArrayOf(0, 60, 60, 60), -1))
+            return
+        }
+        ball.state = State.CONNECTING
+        statusText.text = getString(R.string.connecting)
+        emitMessage(AppService.ACTION_START)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_CODE_VPN && resultCode == RESULT_OK) {
+            startForwarding()
+        }
+    }
+
+    override fun onServiceStarted() {
+        runOnUiThread {
+            ball.state = State.CONNECTED
+            updateStatusText(State.CONNECTED)
+            haptic(VibrationEffect.createOneShot(26, 90))
+        }
+    }
+
+    override fun onServiceStopped() {
+        runOnUiThread {
+            ball.state = State.IDLE
+            updateStatusText(State.IDLE)
+        }
+    }
+
+    private fun updateStatusText(state: State) {
+        statusText.text = getString(
+            when (state) {
+                State.CONNECTED -> R.string.connected
+                State.CONNECTING -> R.string.connecting
+                State.IDLE -> R.string.tap_to_connect
+            }
+        )
+    }
+
+    private fun emitMessage(msg: String) {
+        val intent = Intent(msg)
+        intent.setPackage(packageName)
+        try {
+            startForegroundService(intent)
+        } catch (e: Throwable) {
+            Log.e(TAG, "emit", e)
+        }
+    }
+
+    private fun haptic(effect: VibrationEffect) {
+        val vibrator = getSystemService(Vibrator::class.java) ?: return
+        if (vibrator.hasVibrator()) {
+            vibrator.vibrate(effect)
+        }
+    }
+
+    companion object {
+        private const val REQUEST_CODE_VPN = 1
+        private const val TAG = "HolynSMP"
+    }
+}

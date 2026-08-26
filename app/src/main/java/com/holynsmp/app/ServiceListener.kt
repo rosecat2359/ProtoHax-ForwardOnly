@@ -1,4 +1,4 @@
-package dev.sora.protohax
+package com.holynsmp.app
 
 interface ServiceListener {
 

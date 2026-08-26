@@ -36,15 +36,15 @@ android {
             enableV2Signing true
         }
     }
-    namespace 'dev.sora.protohax.forwarder'
+    namespace 'com.holynsmp.app'
     compileSdk 33
 
     defaultConfig {
-        applicationId "dev.sora.protohax.forwarder"
+        applicationId "com.holynsmp.app"
         minSdk 28
         targetSdk 33
         versionCode 1
-        versionName "1.1.0"
+        versionName "1.0.0"
 
         vectorDrawables {
             useSupportLibrary true

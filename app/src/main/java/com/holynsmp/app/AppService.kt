@@ -1,4 +1,4 @@
-package dev.sora.protohax
+package com.holynsmp.app
 
 import android.app.*
 import android.content.Intent
@@ -8,8 +8,7 @@ import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import dev.sora.protohax.ContextUtils.readString
-import dev.sora.protohax.forwarder.R
+import com.holynsmp.app.R
 import libmitm.Libmitm
 import libmitm.Redirector
 import libmitm.TUN
@@ -46,7 +45,7 @@ class AppService : VpnService() {
                 stopSelf()
             }
         } catch (t: Throwable) {
-            Log.e("ProtoHax", "command", t)
+            Log.e(TAG, "command", t)
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -57,8 +56,8 @@ class AppService : VpnService() {
         val builder = Builder()
         builder.setBlocking(true)
         builder.setMtu(VPN_MTU)
-        builder.setSession("ProtoHax")
-        builder.addAllowedApplication(readString(MainActivity.KEY_TARGET_PACKAGE_CACHE)!!)
+        builder.setSession("HolynSMP")
+        builder.addAllowedApplication(TARGET_PACKAGE)
 //        builder.addDnsServer("8.8.8.8")
         // ipv4
         if (hasIPv4) {
@@ -83,18 +82,18 @@ class AppService : VpnService() {
                 hasIPv6 -> Libmitm.IPv6Only
                 else -> error("invalid state")
             }
-            val forward = readString(MainActivity.KEY_TARGET_PACKET_FORWARD)!!
+            val forward = TARGET_FORWARD
             udpRedirector = Redirector { _, _, _, _ -> forward }
         }
         this.tun = tun
         tun.start()
-        Log.i("ProtoHax", "netstack started")
+        Log.i(TAG, "netstack started")
         isActive = true
         instance = this
         try {
             serviceListeners.forEach { it.onServiceStarted() }
         } catch (t: Throwable) {
-            Log.e("ProtoHax", "start callback", t)
+            Log.e(TAG, "start callback", t)
         }
     }
 
@@ -103,7 +102,7 @@ class AppService : VpnService() {
         try {
             serviceListeners.forEach { it.onServiceStopped() }
         } catch (t: Throwable) {
-            Log.e("ProtoHax", "stop callback", t)
+            Log.e(TAG, "stop callback", t)
         }
         tun?.close()
         vpnDescriptor?.close()
@@ -144,7 +143,7 @@ class AppService : VpnService() {
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(R.string.proxy_notification, getString(R.string.app_name), readString(MainActivity.KEY_TARGET_PACKAGE_CACHE)!!))
+            .setContentText(getString(R.string.proxy_notification, getString(R.string.app_name), TARGET_PACKAGE))
             .setSmallIcon(R.drawable.notification_icon)
             .setLargeIcon(BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher))
             .setOngoing(true)
@@ -154,13 +153,19 @@ class AppService : VpnService() {
     }
 
     companion object {
-        const val ACTION_START = "dev.sora.libmitm1.vpn.start"
-        const val ACTION_STOP = "dev.sora.libmitm1.vpn.stop"
-        const val CHANNEL_ID = "dev.sora.protohax.NOTIFICATION_CHANNEL_ID"
+        const val ACTION_START = "com.holynsmp.app.vpn.start"
+        const val ACTION_STOP = "com.holynsmp.app.vpn.stop"
+        const val CHANNEL_ID = "com.holynsmp.app.NOTIFICATION_CHANNEL_ID"
+
+        // Fixed forward target: no user input needed.
+        const val TARGET_PACKAGE = "com.netease.x19"
+        const val TARGET_FORWARD = "mc.holyn.top:19132"
 
         const val VPN_MTU = 1500
         const val PRIVATE_VLAN4_CLIENT = "26.26.26.1"
         const val PRIVATE_VLAN6_CLIENT = "da26:2626::1"
+
+        private const val TAG = "HolynSMP"
 
         lateinit var instance: AppService
             private set

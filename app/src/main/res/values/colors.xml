@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="actionbtn_active">#4CAF50</color>
-    <color name="actionbtn_inactive">#6E6E6E</color>
-    <color name="green">#00FF00</color>
-    <color name="yellow">#FFFF00</color>
-    <color name="orange">#FF7F00</color>
-    <color name="red">#FF0000</color>
+    <color name="bg_dark">#10142A</color>
+    <color name="accent_blue">#549CFF</color>
+    <color name="accent_green">#40E096</color>
+    <color name="text_primary">#F2F5FF</color>
+    <color name="text_secondary">#B8C2E6</color>
+    <color name="text_quiet">#5A6488</color>
 </resources>

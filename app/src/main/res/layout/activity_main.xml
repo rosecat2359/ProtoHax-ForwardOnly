@@ -1,91 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context="dev.sora.protohax.MainActivity"
-    android:orientation="vertical">
+    android:background="@drawable/bg_gradient"
+    tools:context="com.holynsmp.app.MainActivity">
 
-    <com.google.android.material.appbar.AppBarLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/topAppBar"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:titleTextColor="#FFFFFF"
-            app:title="@string/app_name"/>
-
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/name_text_input"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-        android:layout_width="match_parent"
+    <!-- Title: display type, tight leading, slightly negative tracking -->
+    <TextView
+        android:id="@+id/title_text"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:layout_marginHorizontal="20dp"
-        >
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="72dp"
+        android:letterSpacing="0.02"
+        android:text="@string/app_name"
+        android:textColor="#F2F5FF"
+        android:textSize="34sp"
+        android:textStyle="bold"
+        android:fontFamily="sans-serif-medium" />
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/name_edit_text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/package_name"
-            android:maxLines="1"
-            android:textColorHint="#757575"
-            tools:ignore="TouchTargetSizeCheck" />
-    </com.google.android.material.textfield.TextInputLayout>
+    <!-- The liquid-glass ball: tap to connect -->
+    <com.holynsmp.app.GlassBallView
+        android:id="@+id/glass_ball"
+        android:layout_width="236dp"
+        android:layout_height="236dp"
+        android:layout_gravity="center"
+        android:contentDescription="@string/tap_to_connect" />
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/forward_text_input"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-        android:layout_width="match_parent"
+    <!-- Status line under the ball -->
+    <TextView
+        android:id="@+id/status_text"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:layout_marginHorizontal="20dp"
-        >
+        android:layout_gravity="center"
+        android:layout_marginTop="196dp"
+        android:letterSpacing="0.08"
+        android:text="@string/tap_to_connect"
+        android:textColor="#B8C2E6"
+        android:textSize="15sp"
+        android:fontFamily="sans-serif" />
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/forward_edit_text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/target_forward"
-            android:maxLines="1"
-            android:textColorHint="#757575"
-            tools:ignore="TouchTargetSizeCheck" />
-    </com.google.android.material.textfield.TextInputLayout>
+    <!-- Fixed target shown as quiet context, not an input -->
+    <TextView
+        android:id="@+id/subtitle_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="42dp"
+        android:letterSpacing="0.04"
+        android:text="@string/forwarding_to"
+        android:textColor="#5A6488"
+        android:textSize="12sp"
+        android:fontFamily="sans-serif" />
 
-    <androidx.coordinatorlayout.widget.CoordinatorLayout
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-
-        <com.google.android.material.bottomappbar.BottomAppBar
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
-            style="@style/Widget.MaterialComponents.BottomAppBar">
-            <TextView
-                android:id="@+id/bottomAppBarText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/not_connected"/>
-        </com.google.android.material.bottomappbar.BottomAppBar>
-
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/floating_button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/connect_to_proxy"
-            android:layout_gravity="bottom|end"
-            android:layout_marginEnd="30dp"
-            android:layout_marginBottom="30dp"
-            app:tint="@android:color/white"
-            app:srcCompat="@drawable/notification_icon"
-            />
-
-    </androidx.coordinatorlayout.widget.CoordinatorLayout>
-
-</LinearLayout>
+</FrameLayout>
