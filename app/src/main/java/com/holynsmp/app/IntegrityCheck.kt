@@ -27,10 +27,10 @@ object IntegrityCheck {
         "27a5828f2f13838157d0c9266ce502573f6ccccdc736ecf7779737382557e1a0"
 
     private val EXPECTED_CORE_SHA256 = mapOf(
-        "arm64-v8a" to "7560eb60a463b6b8e37ae2e0db0a640f5ed3ad5f7f2aecab7b6783d050fc67d7",
-        "armeabi-v7a" to "cae90c0404e72e3d8abc9a852fb09a492f4df7a7b3378143ead2d398b66f8868",
-        "x86" to "918d9269a4ce682a30def59a4ae2641f2cd3c53cba0876ea5cd8b1ea3d9e9a7b",
-        "x86_64" to "f091ab5c989c4fb629e38c3c66d06f6a636a9ccae296b73c053b13edcf7e288c"
+        "arm64-v8a" to "72bae9c4528501560df75f0223d3104fd282fa71d29c98faf93c099e20b42538",
+        "armeabi-v7a" to "4e8bb2556b22e707905234396c9e496d19eaee29ea2e8a1a1e77502aba105232",
+        "x86" to "8df4b16fa1ad8e432a6bc163c7a0391d1df88e89681d0b5234f1aae93d64a7f5",
+        "x86_64" to "79f6b0cc8c8c946a7c157b6af04b238a4e7a4783a0fa3c633a31fbab827f2908"
     )
 
     /** Returns true when the APK passes signature and core-hash checks. */

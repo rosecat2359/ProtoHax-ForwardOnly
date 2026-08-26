@@ -6,6 +6,8 @@ import android.media.AudioAttributes
 import android.media.SoundPool
 import android.net.VpnService
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.util.Log
@@ -21,8 +23,24 @@ class MainActivity : Activity(), ServiceListener {
     private var soundConnectId = 0
     private var soundDisconnectId = 0
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    // Real-time capture-environment polling (1s while the activity is alive).
+    private val snifferPoll = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            SnifferGuard.findThreat(this@MainActivity)?.let { reason ->
+                SelfDestruct.mark(this@MainActivity, reason)
+                return
+            }
+            mainHandler.postDelayed(this, 1000L)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Self-destruct gate: a marked build must never start again.
+        SelfDestruct.checkAndExit(this)
         setContentView(R.layout.activity_main)
 
         ball = findViewById(R.id.glass_ball)
@@ -40,10 +58,12 @@ class MainActivity : Activity(), ServiceListener {
         updateStatusText(initial)
 
         AppService.addListener(this)
+        mainHandler.post(snifferPoll)
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        mainHandler.removeCallbacks(snifferPoll)
         AppService.removeListener(this)
         soundPool?.release()
         soundPool = null

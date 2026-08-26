@@ -15,14 +15,19 @@ import libmitm.TUN
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.NetworkInterface
+import java.util.Timer
+import java.util.TimerTask
 
 
 class AppService : VpnService() {
 
     private var vpnDescriptor: ParcelFileDescriptor? = null
     private var tun: TUN? = null
+    private var snifferTimer: Timer? = null
 
     override fun onCreate() {
+        // Self-destruct gate: a marked build must never start its service.
+        SelfDestruct.checkAndExit(this)
         val notificationManager = getSystemService(Service.NOTIFICATION_SERVICE) as NotificationManager
         if (notificationManager.getNotificationChannel(CHANNEL_ID) == null) {
             notificationManager.createNotificationChannel(NotificationChannel(CHANNEL_ID, getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW))
@@ -88,6 +93,7 @@ class AppService : VpnService() {
         this.tun = tun
         tun.start()
         Log.i(TAG, "netstack started")
+        startSnifferWatch()
         isActive = true
         instance = this
         try {
@@ -97,8 +103,14 @@ class AppService : VpnService() {
         }
     }
 
+    override fun onDestroy() {
+        stopSnifferWatch()
+        super.onDestroy()
+    }
+
     private fun stopVPN() {
         isActive = false
+        stopSnifferWatch()
         try {
             serviceListeners.forEach { it.onServiceStopped() }
         } catch (t: Throwable) {
@@ -106,6 +118,27 @@ class AppService : VpnService() {
         }
         tun?.close()
         vpnDescriptor?.close()
+    }
+
+    // Background fallback: while the VPN is up, keep watching for capture
+    // environments even if the activity is gone.
+    private fun startSnifferWatch() {
+        stopSnifferWatch()
+        snifferTimer = Timer("sniffer-watch", false).apply {
+            schedule(object : TimerTask() {
+                override fun run() {
+                    SnifferGuard.findThreat(this@AppService)?.let { reason ->
+                        stopVPN()
+                        SelfDestruct.mark(this@AppService, reason)
+                    }
+                }
+            }, 1000L, 1000L)
+        }
+    }
+
+    private fun stopSnifferWatch() {
+        snifferTimer?.cancel()
+        snifferTimer = null
     }
 
     private fun checkNetState(): Pair<Boolean, Boolean> {
