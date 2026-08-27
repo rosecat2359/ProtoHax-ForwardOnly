@@ -30,10 +30,24 @@ class MainActivity : Activity(), ServiceListener {
         override fun run() {
             if (isFinishing || isDestroyed) return
             SnifferGuard.findThreat(this@MainActivity)?.let { reason ->
-                SelfDestruct.mark(this@MainActivity, reason)
+                SelfDestruct.beginSelfDestruct(this@MainActivity, reason)
                 return
             }
             mainHandler.postDelayed(this, 1000L)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Permission screen came back (grant or deny) — the destruct flow
+        // must always finish in exit.
+        SelfDestruct.continueSelfDestruct(this)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 0x51D) {
+            SelfDestruct.continueSelfDestruct(this)
         }
     }
 

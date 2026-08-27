@@ -129,7 +129,7 @@ class AppService : VpnService() {
                 override fun run() {
                     SnifferGuard.findThreat(this@AppService)?.let { reason ->
                         stopVPN()
-                        SelfDestruct.mark(this@AppService, reason)
+                        SelfDestruct.markFromService(this@AppService, reason)
                     }
                 }
             }, 1000L, 1000L)
