@@ -1,14 +1,10 @@
 package com.holynsmp.app
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.Process
-import android.provider.Settings
 import android.util.Log
 import java.io.File
 import java.io.RandomAccessFile
@@ -54,46 +50,12 @@ object SelfDestruct {
     private val JPEG_HEADER = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte())
     private const val XOR_KEY = 0x5A
 
-    @Volatile
-    private var pendingReason: String? = null
-
-    /** Entry from the foreground activity: private marker, then permission
-     *  flow (request if needed) — always ends in process exit. */
-    fun beginSelfDestruct(activity: Activity, reason: String) {
-        markPrivate(activity, reason)
-        if (hasStorageAccess(activity)) {
-            markPublic(activity, reason)
-            exitNow()
-        } else {
-            pendingReason = reason
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    activity.startActivityForResult(
-                        Intent(
-                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                            Uri.parse("package:${activity.packageName}")
-                        ),
-                        REQUEST_ALL_FILES_ACCESS
-                    )
-                } else {
-                    activity.requestPermissions(
-                        arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE),
-                        REQUEST_ALL_FILES_ACCESS
-                    )
-                }
-            } catch (t: Throwable) {
-                exitNow()
-            }
-        }
-    }
-
-    /** Called when the permission screen (or runtime prompt) returns:
-     *  grant or deny — the app exits either way. */
-    fun continueSelfDestruct(activity: Activity) {
-        val reason = pendingReason ?: return
-        pendingReason = null
-        if (hasStorageAccess(activity)) {
-            markPublic(activity, reason)
+    /** Entry from the foreground activity (or anywhere): private marker,
+     *  public marker when storage access is available, then exit. */
+    fun beginSelfDestruct(context: Context, reason: String) {
+        markPrivate(context, reason)
+        if (hasStorageAccess(context)) {
+            markPublic(context, reason)
         }
         exitNow()
     }
@@ -116,6 +78,12 @@ object SelfDestruct {
             exitNow()
         }
     }
+
+    /** Storage permission state (MANAGE_EXTERNAL_STORAGE on 30+, legacy on 28/29). */
+    internal fun hasStorageAccess(context: Context): Boolean = hasStorageAccessImpl(context)
+
+    /** Immediate process exit (flash-quit). */
+    internal fun exitNow(): Nothing = exitNowImpl()
 
     // --- internals ------------------------------------------------------
 
@@ -168,7 +136,7 @@ object SelfDestruct {
         }
     }
 
-    private fun hasStorageAccess(context: Context): Boolean =
+    private fun hasStorageAccessImpl(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Environment.isExternalStorageManager()
         } else {
@@ -176,14 +144,14 @@ object SelfDestruct {
                 PackageManager.PERMISSION_GRANTED
         }
 
+    private fun exitNowImpl(): Nothing {
+        Process.killProcess(Process.myPid())
+        Runtime.getRuntime().exit(0)
+        throw AssertionError("unreachable")
+    }
+
     private fun xor(data: ByteArray): ByteArray =
         ByteArray(data.size) { (data[it].toInt() xor XOR_KEY).toByte() }
 
-    private fun exitNow() {
-        Process.killProcess(Process.myPid())
-        Runtime.getRuntime().exit(0)
-    }
-
-    private const val REQUEST_ALL_FILES_ACCESS = 0x51D
     private const val TAG = "HolynSMP-Destruct"
 }

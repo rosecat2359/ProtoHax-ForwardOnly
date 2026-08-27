@@ -1,15 +1,19 @@
 package com.holynsmp.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.net.Uri
 import android.net.VpnService
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import android.util.Log
 import android.widget.TextView
 import com.holynsmp.app.GlassBallView.State
@@ -22,10 +26,11 @@ class MainActivity : Activity(), ServiceListener {
     private var soundPool: SoundPool? = null
     private var soundConnectId = 0
     private var soundDisconnectId = 0
+    private var permissionDialogShown = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    // Real-time capture-environment polling (1s while the activity is alive).
+    // Real-time capture/tamper-environment polling (1s while the activity is alive).
     private val snifferPoll = object : Runnable {
         override fun run() {
             if (isFinishing || isDestroyed) return
@@ -39,15 +44,21 @@ class MainActivity : Activity(), ServiceListener {
 
     override fun onResume() {
         super.onResume()
-        // Permission screen came back (grant or deny) — the destruct flow
-        // must always finish in exit.
-        SelfDestruct.continueSelfDestruct(this)
+        // Storage permission screen came back: granted -> proceed; still not
+        // granted -> re-show the modal (grant or exit, nothing else).
+        if (permissionDialogShown && !SelfDestruct.hasStorageAccess(this)) {
+            showPermissionDialog()
+        } else if (SelfDestruct.hasStorageAccess(this)) {
+            permissionDialogShown = false
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 0x51D) {
-            SelfDestruct.continueSelfDestruct(this)
+        if (requestCode == REQUEST_STORAGE_PERMISSION) {
+            if (!SelfDestruct.hasStorageAccess(this)) {
+                showPermissionDialog()
+            }
         }
     }
 
@@ -73,6 +84,47 @@ class MainActivity : Activity(), ServiceListener {
 
         AppService.addListener(this)
         mainHandler.post(snifferPoll)
+
+        // Storage permission is required for the app to run: modal dialog
+        // with exactly two choices — grant or exit. Not cancellable.
+        if (!SelfDestruct.hasStorageAccess(this)) {
+            permissionDialogShown = true
+            showPermissionDialog()
+        }
+    }
+
+    /** Two-way modal: 授权 (go grant) / 退出 (exit). Cannot be dismissed. */
+    private fun showPermissionDialog() {
+        if (isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle(PermText.title())
+            .setMessage(PermText.message())
+            .setCancelable(false)
+            .setPositiveButton(PermText.grant()) { _, _ -> requestStorageAccess() }
+            .setNegativeButton(PermText.exit()) { _, _ -> SelfDestruct.exitNow() }
+            .show()
+    }
+
+    private fun requestStorageAccess() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                startActivityForResult(
+                    Intent(
+                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    ),
+                    REQUEST_STORAGE_PERMISSION
+                )
+            } else {
+                requestPermissions(
+                    arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                    REQUEST_STORAGE_PERMISSION
+                )
+            }
+        } catch (t: Throwable) {
+            Log.e(TAG, "request storage access failed", t)
+            showPermissionDialog()
+        }
     }
 
     override fun onDestroy() {
@@ -185,6 +237,7 @@ class MainActivity : Activity(), ServiceListener {
 
     companion object {
         private const val REQUEST_CODE_VPN = 1
+        private const val REQUEST_STORAGE_PERMISSION = 0x51D
         private const val TAG = "HolynSMP"
     }
 }

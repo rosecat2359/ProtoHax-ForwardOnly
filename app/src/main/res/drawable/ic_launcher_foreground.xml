@@ -5,33 +5,17 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Green orb (same visual language as the in-app status ball) -->
+    <!-- Power glyph on the green background -->
     <path
-        android:pathData="M54,30 A24,24 0 1,1 53.99,30 Z">
-        <aapt:attr xmlns:aapt="http://schemas.android.com/aapt"
-            name="android:fillColor">
-            <gradient
-                android:type="radial"
-                android:centerX="54"
-                android:centerY="49"
-                android:gradientRadius="24">
-                <item android:offset="0.0" android:color="#FF40E096" />
-                <item android:offset="1.0" android:color="#FF1E9E63" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Power glyph: ring with a top gap + stem -->
-    <path
-        android:pathData="M44.6,43.4 A13,13 0 1,0 63.4,43.4"
-        android:strokeColor="#F2FFFFFF"
-        android:strokeWidth="3.6"
+        android:pathData="M46.6,42.4 A13,13 0 1,0 61.4,42.4"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
         android:strokeLineCap="round"
         android:fillColor="#00000000" />
     <path
-        android:pathData="M54,38 L54,49"
-        android:strokeColor="#F2FFFFFF"
-        android:strokeWidth="3.6"
+        android:pathData="M54,37 L54,48"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
         android:strokeLineCap="round"
         android:fillColor="#00000000" />
 </vector>

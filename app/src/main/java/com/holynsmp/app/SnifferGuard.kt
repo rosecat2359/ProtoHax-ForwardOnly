@@ -25,12 +25,40 @@ object SnifferGuard {
         "com.nexes.manager"             // tcpdump manager
     )
 
+    /** Hook/tamper framework markers (Xposed / LSPosed / EdXposed / Frida). */
+    private val TAMPER_CLASSES = listOf(
+        "de.robv.android.xposed.XposedBridge",
+        "de.robv.android.xposed.XposedHelpers",
+        "org.lsposed.lspd.Main",
+        "com.elderdrivers.riru.edxp.arthook.proxy.Main"
+    )
+
     /** Returns a human-readable reason when a capture environment is detected, else null. */
     fun findThreat(context: Context): String? {
+        tamperFramework()?.let { return it }
         externalVpn(context)?.let { return it }
         globalProxy(context)?.let { return it }
         installedSniffer(context)?.let { return it }
         return null
+    }
+
+    /** Hook frameworks let an attacker rewrite the permission dialog logic —
+     *  treated as an active tamper environment. */
+    private fun tamperFramework(): String? {
+        for (cls in TAMPER_CLASSES) {
+            try {
+                Class.forName(cls)
+                return "tamper framework: $cls"
+            } catch (t: Throwable) {
+                // not present — keep looking
+            }
+        }
+        return try {
+            val maps = java.io.File("/proc/self/maps").readText()
+            if (maps.contains("frida")) "tamper framework: frida" else null
+        } catch (t: Throwable) {
+            null
+        }
     }
 
     private fun externalVpn(context: Context): String? {
