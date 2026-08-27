@@ -93,10 +93,14 @@ class MainActivity : Activity(), ServiceListener {
         }
     }
 
-    /** Two-way modal: 授权 (go grant) / 退出 (exit). Cannot be dismissed. */
+    private var permissionDialog: AlertDialog? = null
+
+    /** Two-way modal: 授权 (go grant) / 退出 (exit). Cannot be dismissed.
+     *  Never stacked: if one is already showing, do nothing. */
     private fun showPermissionDialog() {
         if (isFinishing || isDestroyed) return
-        AlertDialog.Builder(this)
+        if (permissionDialog?.isShowing == true) return
+        permissionDialog = AlertDialog.Builder(this)
             .setTitle(PermText.title())
             .setMessage(PermText.message())
             .setCancelable(false)
